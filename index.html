@@ -1,0 +1,708 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz do Bob Esponja - Fenda do Biquíni</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js para efeitos sonoros divertidos sem arquivos externos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Fredoka (fonte estilo desenho animado) e Nunito -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* Estilos personalizados para o tema fundo do mar e estilo cartoon */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(180deg, #00B4D8 0%, #0077B6 55%, #023E8A 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        h1, h2, h3, .cartoon-font {
+            font-family: 'Fredoka', cursive, sans-serif;
+        }
+
+        /* Raios de luz vindos da superfície do oceano */
+        .sun-rays {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                105deg,
+                rgba(255, 255, 255, 0.08) 0px,
+                rgba(255, 255, 255, 0.08) 40px,
+                transparent 40px,
+                transparent 110px
+            );
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Container das bolhas animadas */
+        .bubbles-container {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            overflow: hidden;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .bubble {
+            position: absolute;
+            bottom: -100px;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.15) 60%, rgba(255, 255, 255, 0.4) 100%);
+            border: 1.5px solid rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            animation: rise infinite ease-in;
+        }
+
+        @keyframes rise {
+            0% {
+                bottom: -100px;
+                transform: translateX(0) scale(1);
+                opacity: 0;
+            }
+            15% {
+                opacity: 0.85;
+            }
+            50% {
+                transform: translateX(25px) scale(1.05);
+            }
+            85% {
+                opacity: 0.85;
+            }
+            100% {
+                bottom: 110vh;
+                transform: translateX(-25px) scale(0.95);
+                opacity: 0;
+            }
+        }
+
+        /* Estilo de botão cartoon 3D com borda grossa */
+        .btn-cartoon {
+            border: 4px solid #1E293B;
+            box-shadow: 0 6px 0 #1E293B;
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .btn-cartoon:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #1E293B;
+        }
+
+        .btn-cartoon:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #1E293B;
+        }
+
+        /* Cartão principal estilo cartoon */
+        .card-cartoon {
+            border: 4px solid #1E293B;
+            box-shadow: 0 12px 0 rgba(15, 23, 42, 0.45);
+        }
+
+        /* Animação de flutuação suave para o mascote/ícone */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+        }
+
+        .animate-float {
+            animation: float 3.5s ease-in-out infinite;
+        }
+
+        /* Animação de entrada dos cards */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92) translateY(15px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Textura sutil de esponja no cabeçalho amarelo */
+        .sponge-texture {
+            background-color: #FFE600;
+            background-image: 
+                radial-gradient(#D4B800 12%, transparent 13%),
+                radial-gradient(#D4B800 8%, transparent 9%);
+            background-size: 48px 48px;
+            background-position: 0 0, 24px 24px;
+        }
+
+        /* Areia no fundo da tela */
+        .sea-floor {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 45px;
+            background: #F4D35E;
+            border-top: 4px solid #1E293B;
+            z-index: 1;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6 text-slate-900 select-none">
+
+    <!-- Efeitos de fundo do oceano -->
+    <div class="sun-rays"></div>
+    <div id="bubbles-container" class="bubbles-container"></div>
+    <div class="sea-floor"></div>
+
+    <!-- Botão discreto de som no canto superior direito -->
+    <button id="sound-toggle" onclick="toggleSound()" title="Alternar Efeitos Sonoros" 
+        class="fixed top-4 right-4 z-30 bg-yellow-300 hover:bg-yellow-400 text-slate-900 p-3 rounded-full btn-cartoon flex items-center justify-center">
+        <span id="sound-icon" class="text-xl leading-none">🔊</span>
+    </button>
+
+    <!-- Container Principal da Aplicação -->
+    <main class="relative z-10 w-full max-w-2xl my-auto">
+
+        <!-- ================= TELA INICIAL ================= -->
+        <section id="start-screen" class="card-cartoon bg-white rounded-3xl overflow-hidden animate-pop-in">
+            <!-- Topo amarelo com poros de esponja -->
+            <div class="sponge-texture p-6 sm:p-8 text-center border-b-4 border-slate-900 relative">
+                <!-- Ilustração SVG divertida do Bob Esponja / Abacaxi -->
+                <div class="w-28 h-28 mx-auto mb-3 animate-float drop-shadow-md">
+                    <svg viewBox="0 0 120 120" class="w-full h-full">
+                        <!-- Corpo Esponja -->
+                        <rect x="20" y="15" width="80" height="75" rx="12" fill="#FFE600" stroke="#1E293B" stroke-width="4"/>
+                        <!-- Poros -->
+                        <circle cx="32" cy="28" r="4" fill="#C9B000"/>
+                        <circle cx="88" cy="30" r="5" fill="#C9B000"/>
+                        <circle cx="29" cy="70" r="4.5" fill="#C9B000"/>
+                        <circle cx="90" cy="72" r="3.5" fill="#C9B000"/>
+                        <!-- Olhos -->
+                        <circle cx="46" cy="45" r="13" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5"/>
+                        <circle cx="74" cy="45" r="13" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5"/>
+                        <circle cx="48" cy="45" r="6" fill="#00B4D8"/>
+                        <circle cx="72" cy="45" r="6" fill="#00B4D8"/>
+                        <circle cx="48" cy="45" r="3" fill="#1E293B"/>
+                        <circle cx="72" cy="45" r="3" fill="#1E293B"/>
+                        <!-- Cílios -->
+                        <line x1="46" y1="32" x2="46" y2="25" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                        <line x1="38" y1="34" x2="34" y2="28" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                        <line x1="54" y1="34" x2="58" y2="28" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                        <line x1="74" y1="32" x2="74" y2="25" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                        <line x1="66" y1="34" x2="62" y2="28" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                        <line x1="82" y1="34" x2="86" y2="28" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                        <!-- Nariz -->
+                        <path d="M58 52 Q60 44 65 53" fill="#FFE600" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                        <!-- Bochechas -->
+                        <circle cx="34" cy="58" r="5" fill="#FF6B6B" opacity="0.75"/>
+                        <circle cx="86" cy="58" r="5" fill="#FF6B6B" opacity="0.75"/>
+                        <!-- Sorriso e Dentinhos -->
+                        <path d="M38 62 Q60 78 82 62" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+                        <rect x="51" y="69" width="7" height="8" rx="1.5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+                        <rect x="62" y="69" width="7" height="8" rx="1.5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+                        <!-- Camisa e Gravata -->
+                        <rect x="20" y="90" width="80" height="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="4"/>
+                        <rect x="20" y="100" width="80" height="12" rx="4" fill="#8B5A2B" stroke="#1E293B" stroke-width="4"/>
+                        <polygon points="60,90 54,102 60,108 66,102" fill="#EF4444" stroke="#1E293B" stroke-width="2.5"/>
+                    </svg>
+                </div>
+
+                <span class="inline-block bg-sky-500 text-white text-xs sm:text-sm font-extrabold uppercase tracking-wider px-4 py-1 rounded-full border-2 border-slate-900 mb-2">
+                    🌊 Desafio da Fenda do Biquíni
+                </span>
+                <h1 class="text-3xl sm:text-5xl font-bold text-slate-900 tracking-tight leading-tight drop-shadow-sm">
+                    Quiz do Bob Esponja!
+                </h1>
+            </div>
+
+            <!-- Corpo da Tela Inicial -->
+            <div class="p-6 sm:p-8 text-center bg-sky-50">
+                <p class="text-lg sm:text-xl text-slate-700 font-bold mb-6 leading-relaxed">
+                    "Estou pronto! Estou pronto!" 🍍<br>
+                    Teste seus conhecimentos sobre o Siri Cascudo, os amigos do fundo do mar e toda a turma em <span class="text-sky-600 underline decoration-wavy">5 perguntas</span> super divertidas!
+                </p>
+
+                <div class="flex flex-wrap justify-center gap-3 mb-8 text-sm font-bold text-slate-700">
+                    <span class="bg-yellow-200 px-3 py-1.5 rounded-xl border-2 border-slate-900">🍔 5 Perguntas</span>
+                    <span class="bg-pink-200 px-3 py-1.5 rounded-xl border-2 border-slate-900">⭐ Curiosidades</span>
+                    <span class="bg-emerald-200 px-3 py-1.5 rounded-xl border-2 border-slate-900">🏆 Ranking Oficial</span>
+                </div>
+
+                <button onclick="startQuiz()" 
+                    class="w-full sm:w-auto px-10 py-4 bg-yellow-400 hover:bg-yellow-300 text-slate-900 cartoon-font text-2xl font-bold rounded-2xl btn-cartoon cursor-pointer">
+                    Começar Quiz! 🚀
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= TELA DO QUIZ ================= -->
+        <section id="quiz-screen" class="hidden card-cartoon bg-white rounded-3xl overflow-hidden">
+            <!-- Cabeçalho com Progresso -->
+            <div class="bg-sky-400 p-4 sm:p-6 border-b-4 border-slate-900">
+                <div class="flex justify-between items-center mb-2">
+                    <span id="question-counter" class="cartoon-font text-lg sm:text-xl font-bold text-slate-900 bg-yellow-300 px-4 py-1 rounded-full border-2 border-slate-900">
+                        Pergunta 1 de 5
+                    </span>
+                    <span id="live-score" class="cartoon-font text-base sm:text-lg font-bold text-white bg-slate-900 px-3.5 py-1 rounded-full">
+                        Acertos: 0
+                    </span>
+                </div>
+
+                <!-- Barra de progresso visual -->
+                <div class="w-full h-5 bg-sky-900/30 rounded-full border-2 border-slate-900 overflow-hidden p-0.5">
+                    <div id="progress-bar" class="h-full bg-yellow-400 rounded-full transition-all duration-500 ease-out" style="width: 20%;"></div>
+                </div>
+            </div>
+
+            <!-- Área da Pergunta e Alternativas -->
+            <div class="p-5 sm:p-8 bg-sky-50">
+                <!-- Ícone/Emoji temático da pergunta -->
+                <div class="flex items-start gap-3 sm:gap-4 mb-6">
+                    <div id="question-emoji" class="text-4xl sm:text-5xl bg-yellow-200 p-3 rounded-2xl border-3 border-slate-900 shrink-0 shadow-sm">
+                        🍍
+                    </div>
+                    <h2 id="question-text" class="text-xl sm:text-2xl font-bold text-slate-900 leading-snug my-auto">
+                        Carregando pergunta...
+                    </h2>
+                </div>
+
+                <!-- Lista de 4 Alternativas -->
+                <div id="options-container" class="grid grid-cols-1 gap-3.5">
+                    <!-- Os botões são injetados via JavaScript -->
+                </div>
+
+                <!-- Caixa de Feedback Imediato (Oculta até responder) -->
+                <div id="feedback-box" class="hidden mt-6 p-4 sm:p-5 rounded-2xl border-3 border-slate-900 animate-pop-in">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span id="feedback-icon" class="text-2xl">✅</span>
+                        <h3 id="feedback-title" class="cartoon-font text-xl font-bold">Mandou bem!</h3>
+                    </div>
+                    <p id="feedback-explanation" class="text-slate-800 font-semibold text-base leading-relaxed">
+                        Explicação divertida aqui.
+                    </p>
+                </div>
+
+                <!-- Botão Próxima Pergunta -->
+                <div class="mt-6 flex justify-end">
+                    <button id="next-btn" onclick="nextQuestion()" 
+                        class="hidden w-full sm:w-auto px-8 py-3.5 bg-yellow-400 hover:bg-yellow-300 text-slate-900 cartoon-font text-xl font-bold rounded-2xl btn-cartoon cursor-pointer">
+                        Próxima Pergunta ➡️
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TELA FINAL DE RESULTADOS ================= -->
+        <section id="result-screen" class="hidden card-cartoon bg-white rounded-3xl overflow-hidden text-center">
+            <div class="sponge-texture p-6 sm:p-8 border-b-4 border-slate-900">
+                <div id="result-badge-emoji" class="text-6xl sm:text-7xl mb-3 animate-float inline-block">
+                    🏆
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-1">
+                    Fim de Jogo na Fenda do Biquíni!
+                </h2>
+                <div class="inline-block bg-white px-6 py-2 rounded-2xl border-3 border-slate-900 mt-2 shadow-sm">
+                    <span class="text-sm font-extrabold uppercase text-slate-500 block">Sua Pontuação</span>
+                    <span id="final-score" class="cartoon-font text-4xl sm:text-5xl font-bold text-sky-600">
+                        5 de 5
+                    </span>
+                </div>
+            </div>
+
+            <div class="p-6 sm:p-8 bg-sky-50">
+                <!-- Título da Classificação Temática -->
+                <div class="mb-4">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700 bg-sky-200 px-3 py-1 rounded-full border-2 border-slate-900">
+                        Sua Classificação Oficial
+                    </span>
+                    <h3 id="rank-title" class="cartoon-font text-2xl sm:text-3xl font-bold text-slate-900 mt-3">
+                        Mestre Cozinheiro do Siri Cascudo
+                    </h3>
+                </div>
+
+                <!-- Mensagem personalizada -->
+                <p id="rank-message" class="text-base sm:text-lg text-slate-700 font-bold mb-8 max-w-lg mx-auto leading-relaxed bg-white p-4 rounded-2xl border-2 border-slate-900">
+                    Mensagem personalizada do resultado.
+                </p>
+
+                <!-- Botão Jogar Novamente -->
+                <button onclick="restartQuiz()" 
+                    class="w-full sm:w-auto px-10 py-4 bg-emerald-400 hover:bg-emerald-300 text-slate-900 cartoon-font text-2xl font-bold rounded-2xl btn-cartoon cursor-pointer">
+                    Jogar Novamente 🔄
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Rodapé discreto -->
+    <footer class="relative z-10 mt-6 mb-10 text-center text-white/90 font-bold text-xs sm:text-sm drop-shadow">
+        Feito com 💛 diretamente da Fenda do Biquíni
+    </footer>
+
+    <script>
+        // ==========================================
+        // BANCO DE DADOS DAS 5 PERGUNTAS DO QUIZ
+        // ==========================================
+        const quizQuestions = [
+            {
+                emoji: "🏠",
+                question: "Em que tipo de fruta o Bob Esponja mora no fundo do mar?",
+                options: [
+                    "Um abacaxi gigante",
+                    "Uma melancia listrada",
+                    "Um coco tropical",
+                    "Uma laranja doce"
+                ],
+                correctIndex: 0,
+                explanation: "Isso mesmo! 'Vive num abacaxi e mora no mar!' A casa fica na Rua da Concha, nº 124, bem ao lado da pedra do Patrick."
+            },
+            {
+                emoji: "🐌",
+                question: "Qual é o nome do caracol de estimação do Bob Esponja que mia como um gato?",
+                options: [
+                    "Larry",
+                    "Gary",
+                    "Rex",
+                    "Bolha"
+                ],
+                correctIndex: 1,
+                explanation: "Miau! Gary é o fiel caracol de estimação do Bob Esponja e, apesar de só miar, é um dos moradores mais inteligentes da Fenda do Biquíni!"
+            },
+            {
+                emoji: "🍔",
+                question: "Qual é o prato mais famoso servido no restaurante Siri Cascudo?",
+                options: [
+                    "Pizza de Alga Marinha",
+                    "Sorvete de Amendobobo",
+                    "Hambúrguer de Siri",
+                    "Batata Frita do Plankton"
+                ],
+                correctIndex: 2,
+                explanation: "O delicioso Hambúrguer de Siri! Preparado com muito amor pelo Bob Esponja e protegido a sete chaves pelo Seu Sirigueijo contra o Plankton."
+            },
+            {
+                emoji: "🐿️",
+                question: "De qual estado dos EUA veio a esquila cientista Sandy Bochechas?",
+                options: [
+                    "Califórnia",
+                    "Flórida",
+                    "Havaí",
+                    "Texas"
+                ],
+                correctIndex: 3,
+                explanation: "Iihaa! Sandy Bochechas é uma orgulhosa texana experiente em karatê, ciência e rodeios, e usa um traje espacial para respirar debaixo d'água."
+            },
+            {
+                emoji: "🎷",
+                question: "Qual instrumento musical o vizinho rabugento Lula Molusco adora tocar?",
+                options: [
+                    "Clarinete",
+                    "Trompete",
+                    "Bateria",
+                    "Violino"
+                ],
+                correctIndex: 0,
+                explanation: "O clarinete! Lula Molusco sonha em ser um músico famoso e sofisticado, mesmo que seus vizinhos nem sempre apreciem seus concertos."
+            }
+        ];
+
+        // ==========================================
+        // VARIÁVEIS DE ESTADO DO JOGO
+        // ==========================================
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+        let soundEnabled = true;
+
+        // ==========================================
+        // GERADOR DE BOLHAS ANIMADAS NO FUNDO
+        // ==========================================
+        function createBubbles() {
+            const container = document.getElementById('bubbles-container');
+            const bubbleCount = 18;
+
+            for (let i = 0; i < bubbleCount; i++) {
+                const bubble = document.createElement('div');
+                bubble.classList.add('bubble');
+
+                // Tamanhos, posições e velocidades aleatórias
+                const size = Math.random() * 45 + 15; // 15px a 60px
+                const left = Math.random() * 100; // 0% a 100%
+                const duration = Math.random() * 8 + 6; // 6s a 14s
+                const delay = Math.random() * 8; // 0s a 8s
+
+                bubble.style.width = `${size}px`;
+                bubble.style.height = `${size}px`;
+                bubble.style.left = `${left}%`;
+                bubble.style.animationDuration = `${duration}s`;
+                bubble.style.animationDelay = `${delay}s`;
+
+                container.appendChild(bubble);
+            }
+        }
+
+        // ==========================================
+        // EFEITOS SONOROS COM TONE.JS (SEM URLS)
+        // ==========================================
+        function playSound(type) {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.3 }
+                }).toDestination();
+
+                const now = Tone.now();
+
+                if (type === 'click') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                } else if (type === 'correct') {
+                    // Acorde alegre estilo bolha subindo
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.08);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.16);
+                } else if (type === 'wrong') {
+                    // Som cômico descendente
+                    synth.triggerAttackRelease('E4', '8n', now);
+                    synth.triggerAttackRelease('Bb3', '4n', now + 0.15);
+                } else if (type === 'finish') {
+                    // Fanfarra final
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.1);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.2);
+                    synth.triggerAttackRelease('C6', '4n', now + 0.3);
+                }
+            } catch (e) {
+                // Ignora silenciosamente caso o navegador bloqueie áudio
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            icon.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playSound('click');
+        }
+
+        // ==========================================
+        // CONTROLE DE FLUXO DO QUIZ
+        // ==========================================
+        function startQuiz() {
+            playSound('click');
+            currentQuestionIndex = 0;
+            score = 0;
+            updateScoreDisplay();
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+
+            const quizScreen = document.getElementById('quiz-screen');
+            quizScreen.classList.remove('hidden');
+            quizScreen.classList.remove('animate-pop-in');
+            void quizScreen.offsetWidth; // Reinicia animação CSS
+            quizScreen.classList.add('animate-pop-in');
+
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            hasAnswered = false;
+            const currentQ = quizQuestions[currentQuestionIndex];
+            const totalQ = quizQuestions.length;
+
+            // Atualiza cabeçalho e barra de progresso
+            document.getElementById('question-counter').textContent = `Pergunta ${currentQuestionIndex + 1} de ${totalQ}`;
+            const progressPercent = ((currentQuestionIndex + 1) / totalQ) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+            // Atualiza enunciado e emoji
+            document.getElementById('question-emoji').textContent = currentQ.emoji;
+            document.getElementById('question-text').textContent = currentQ.question;
+
+            // Esconde feedback e botão próximo
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+
+            // Renderiza as 4 alternativas
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            const letters = ['A', 'B', 'C', 'D'];
+
+            currentQ.options.forEach((optionText, index) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'option-btn w-full text-left p-4 bg-white hover:bg-yellow-100 rounded-2xl btn-cartoon flex items-center gap-3.5 cursor-pointer font-bold text-base sm:text-lg text-slate-900';
+                button.onclick = () => selectAnswer(index);
+
+                button.innerHTML = `
+                    <span class="w-9 h-9 rounded-xl bg-sky-300 border-2 border-slate-900 flex items-center justify-center cartoon-font font-bold text-slate-900 shrink-0">
+                        ${letters[index]}
+                    </span>
+                    <span class="flex-1">${optionText}</span>
+                    <span class="status-icon text-xl hidden"></span>
+                `;
+
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function selectAnswer(selectedIndex) {
+            if (hasAnswered) return;
+            hasAnswered = true;
+
+            const currentQ = quizQuestions[currentQuestionIndex];
+            const isCorrect = selectedIndex === currentQ.correctIndex;
+            const optionButtons = document.querySelectorAll('.option-btn');
+
+            // Atualiza pontuação e som
+            if (isCorrect) {
+                score++;
+                updateScoreDisplay();
+                playSound('correct');
+            } else {
+                playSound('wrong');
+            }
+
+            // Estiliza cada botão com feedback visual imediato (Verde para acerto, Vermelho para erro)
+            optionButtons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-yellow-100', 'cursor-pointer', 'bg-white');
+                const statusIcon = btn.querySelector('.status-icon');
+                statusIcon.classList.remove('hidden');
+
+                if (idx === currentQ.correctIndex) {
+                    // Alternativa correta sempre fica verde
+                    btn.classList.add('bg-emerald-400', 'text-slate-900');
+                    statusIcon.textContent = '✅';
+                } else if (idx === selectedIndex && !isCorrect) {
+                    // Alternativa errada escolhida fica vermelha
+                    btn.classList.add('bg-rose-400', 'text-slate-900');
+                    statusIcon.textContent = '❌';
+                } else {
+                    // Demais alternativas ficam suavizadas
+                    btn.classList.add('bg-slate-100', 'opacity-65');
+                    statusIcon.classList.add('hidden');
+                }
+            });
+
+            // Configura e exibe a caixa de feedback divertido
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackExplanation = document.getElementById('feedback-explanation');
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-100', 'bg-rose-100');
+
+            if (isCorrect) {
+                feedbackBox.classList.add('bg-emerald-100');
+                feedbackIcon.textContent = '🎉';
+                feedbackTitle.textContent = 'Acertou em cheio, marujo!';
+                feedbackTitle.className = 'cartoon-font text-xl font-bold text-emerald-800';
+            } else {
+                feedbackBox.classList.add('bg-rose-100');
+                feedbackIcon.textContent = '🦀';
+                feedbackTitle.textContent = 'Ops! Escorregou na água-viva!';
+                feedbackTitle.className = 'cartoon-font text-xl font-bold text-rose-800';
+            }
+
+            feedbackExplanation.textContent = currentQ.explanation;
+
+            // Exibe botão de avançar
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.textContent = currentQuestionIndex < quizQuestions.length - 1 
+                ? 'Próxima Pergunta ➡️' 
+                : 'Ver Meu Resultado 🏆';
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            playSound('click');
+            currentQuestionIndex++;
+
+            if (currentQuestionIndex < quizQuestions.length) {
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function updateScoreDisplay() {
+            document.getElementById('live-score').textContent = `Acertos: ${score}`;
+        }
+
+        // ==========================================
+        // TELA FINAL E CLASSIFICAÇÃO TEMÁTICA
+        // ==========================================
+        function showResults() {
+            playSound('finish');
+            document.getElementById('quiz-screen').classList.add('hidden');
+
+            const resultScreen = document.getElementById('result-screen');
+            resultScreen.classList.remove('hidden');
+            resultScreen.classList.remove('animate-pop-in');
+            void resultScreen.offsetWidth;
+            resultScreen.classList.add('animate-pop-in');
+
+            const total = quizQuestions.length;
+            document.getElementById('final-score').textContent = `${score} de ${total}`;
+
+            let badgeEmoji = '';
+            let rankTitle = '';
+            let rankMessage = '';
+
+            if (score === 5) {
+                badgeEmoji = '🍔👑';
+                rankTitle = 'Mestre Cozinheiro do Siri Cascudo!';
+                rankMessage = 'Incrível! Você sabe a fórmula secreta do Hambúrguer de Siri de cor e salteado! O Seu Sirigueijo acaba de te promover a Funcionário do Mês vitalício!';
+            } else if (score === 4) {
+                badgeEmoji = '🥋🐿️';
+                rankTitle = 'Parceiro de Karatê da Sandy!';
+                rankMessage = 'Mandou muito bem! Você conhece quase todos os segredos da Fenda do Biquíni e já está pronto para caçar águas-vivas com o Bob Esponja!';
+            } else if (score === 3) {
+                badgeEmoji = '⭐🍦';
+                rankTitle = 'Melhor Amigo do Patrick Estrela!';
+                rankMessage = 'Nada mal! Você curte relaxar debaixo de uma pedra e tomar sorvete no Amendobobo, mas ainda dá para explorar mais um pouquinho o fundo do mar!';
+            } else if (score >= 1) {
+                badgeEmoji = '🎷🦑';
+                rankTitle = 'Vizinho Rabugento do Lula Molusco';
+                rankMessage = 'Você provavelmente estava ocupado praticando clarinete enquanto o Bob Esponja aprontava por aí. Que tal tentar de novo para subir no ranking?';
+            } else {
+                badgeEmoji = '🦠🧪';
+                rankTitle = 'Espião Atrapalhado do Balde de Lixo!';
+                rankMessage = 'Ah não! Parece que o Plankton te passou as respostas erradas! Clique em "Jogar Novamente" e tente conquistar a Fenda do Biquíni!';
+            }
+
+            document.getElementById('result-badge-emoji').textContent = badgeEmoji;
+            document.getElementById('rank-title').textContent = rankTitle;
+            document.getElementById('rank-message').textContent = rankMessage;
+        }
+
+        function restartQuiz() {
+            startQuiz();
+        }
+
+        // Inicializa as bolhas assim que a página carrega
+        window.onload = function () {
+            createBubbles();
+        };
+    </script>
+</body>
+</html>
+```
